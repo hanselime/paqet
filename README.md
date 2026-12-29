@@ -207,7 +207,7 @@ sudo ./paqet <command> [arguments]
 | :-------- | :------------------------------------------------------------------------------- |
 | `run`     | Starts the `paqet` client or server proxy. This is the main operational command. |
 | `secret`  | Generates a new, cryptographically secure secret key.                            |
-| `ping`    | Sends a single test packet to the server to verify connectivity .                |
+| `ping`    | Sends a single test packet to the server. Run `dump` there to see it arrive.     |
 | `dump`    | A diagnostic tool similar to `tcpdump` that captures and decodes packets.        |
 | `version` | Prints the application's version information.                                    |
 
@@ -282,7 +282,7 @@ This means a rule like `ufw deny <PORT>` will have no effect on the proxy's oper
     - **Incorrect Network Details:** Double-check all IPs, MAC addresses, and interface names.
     - **Cloud Provider Firewalls:** Ensure your cloud provider's security group allows TCP traffic on your `listen.addr` port.
     - **NAT/Port Configuration:** For servers, ensure `listen.addr` and `network.ipv4.addr` ports match. For clients, use port `0` in `network.ipv4.addr` for automatic port assignment to avoid conflicts.
-3.  **Use `ping` and `dump`:** Use `paqet ping -c config.yaml` to test the connection. Use `paqet dump -p <PORT>` on the server to see if packets are arriving.
+3.  **Use `ping` and `dump`:** Run `paqet dump -c config.yaml` on the server, then `paqet ping -c config.yaml` on the client. If the packet arrives, `dump` prints it. `ping` only sends and does not wait for a reply.
 
 ## Acknowledgments
 
