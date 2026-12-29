@@ -2,6 +2,7 @@ package socks
 
 import (
 	"context"
+	"crypto/subtle"
 	"io"
 	"net"
 	"time"
@@ -132,7 +133,9 @@ func (s *Server) authenticate(conn net.Conn) error {
 	if _, err := io.ReadFull(conn, pass); err != nil {
 		return err
 	}
-	if string(user) == s.username && string(pass) == s.password {
+	userOK := subtle.ConstantTimeCompare(user, []byte(s.username))
+	passOK := subtle.ConstantTimeCompare(pass, []byte(s.password))
+	if userOK&passOK == 1 {
 		_, err := conn.Write([]byte{verAuth, repSuccess})
 		return err
 	}
