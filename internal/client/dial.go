@@ -3,27 +3,28 @@ package client
 import (
 	"context"
 
+	"paqet/internal/datagram"
 	"paqet/internal/flog"
 	"paqet/internal/pkg/buffer"
 	"paqet/internal/socket"
 	"paqet/internal/tnet"
 )
 
-func (c *Client) newConn(ctx context.Context, tc *timedConn) (tnet.Conn, error) {
+func (c *Client) newConn(ctx context.Context, tc *timedConn) (tnet.Conn, *socket.PacketConn, error) {
 	tc.mu.Lock()
 	defer tc.mu.Unlock()
 	if tc.conn.Closed() {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		flog.Infof("connection lost, retrying....")
 		tc.conn.Close()
 		if err := tc.createConn(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		go c.readLoop(tc.conn, tc.packetConn)
 	}
-	return tc.conn, nil
+	return tc.conn, tc.packetConn, nil
 }
 
 func (c *Client) readLoop(conn tnet.Conn, packetConn *socket.PacketConn) {
@@ -35,7 +36,11 @@ func (c *Client) readLoop(conn tnet.Conn, packetConn *socket.PacketConn) {
 			flog.Errorf("failed to read packets: %v", err)
 			return
 		}
-		conn.Input(p, src)
+		if id, _, data, ok := datagram.Decode(p); ok {
+			c.handleDatagram(id, data)
+		} else {
+			conn.Input(p, src)
+		}
 	}
 }
 
@@ -45,7 +50,7 @@ func (c *Client) newStrm(ctx context.Context) (tnet.Strm, error) {
 			return nil, err
 		}
 		tc := c.iter.Next()
-		conn, err := c.newConn(ctx, tc)
+		conn, _, err := c.newConn(ctx, tc)
 		if err != nil {
 			flog.Debugf("failed to open conn, retrying: %v", err)
 			continue

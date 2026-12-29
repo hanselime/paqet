@@ -77,7 +77,7 @@ socks5:
 # forward:
 #   - listen: "127.0.0.1:8080"  # Local port to listen on
 #     target: "127.0.0.1:80"    # Target to forward to (via server)
-#     protocol: "tcp"           # Protocol (tcp/udp)
+#     protocol: "tcp"           # Protocol (tcp/udp/datagram), see example/client.yaml.example
 
 # Network interface settings
 network:

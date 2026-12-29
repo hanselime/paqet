@@ -9,16 +9,18 @@ import (
 )
 
 type Client struct {
-	cfg     *conf.Conf
-	iter    *iterator.Iterator[*timedConn]
-	udpPool *udpPool
+	cfg          *conf.Conf
+	iter         *iterator.Iterator[*timedConn]
+	udpPool      *udpPool
+	datagramPool *datagramPool
 }
 
 func New(cfg *conf.Conf) (*Client, error) {
 	c := &Client{
-		cfg:     cfg,
-		iter:    &iterator.Iterator[*timedConn]{},
-		udpPool: newUDPPool(),
+		cfg:          cfg,
+		iter:         &iterator.Iterator[*timedConn]{},
+		udpPool:      newUDPPool(),
+		datagramPool: newDatagramPool(),
 	}
 	return c, nil
 }

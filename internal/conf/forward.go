@@ -1,6 +1,7 @@
 package conf
 
 import (
+	"fmt"
 	"net"
 )
 
@@ -22,6 +23,9 @@ func (c *Forward) validate() []error {
 
 	if err := validateHostPort(c.Target, true); err != nil {
 		errors = append(errors, err)
+	}
+	if len(c.Target) > 255 {
+		errors = append(errors, fmt.Errorf("target must be at most 255 bytes long"))
 	}
 
 	return errors

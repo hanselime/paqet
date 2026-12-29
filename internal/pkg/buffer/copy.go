@@ -9,7 +9,10 @@ import (
 const (
 	TCPSize = 8 * 1024
 	UDPSize = 4 * 1024
-	_       = uint(0xFFFF - UDPSize)
+
+	UDPSockSize = 4 * 1024 * 1024
+
+	_ = uint(0xFFFF - UDPSize)
 )
 
 func CopyT(dst io.Writer, src io.Reader) error {

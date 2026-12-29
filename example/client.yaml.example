@@ -16,7 +16,9 @@ socks5:
 # forward:
 #   - listen: "127.0.0.1:8080"  # Local port to listen on
 #     target: "127.0.0.1:80"    # Target to forward to (via server)
-#     protocol: "tcp"           # Protocol (tcp/udp)
+#     protocol: "tcp"           # tcp:      TCP connections
+#                               # udp:      UDP over KCP; lost packets are resent
+#                               # datagram: UDP sent as is, one packet each
 
 # Network interface settings
 network:

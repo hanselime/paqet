@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"paqet/internal/conf"
+	"paqet/internal/datagram"
 	"paqet/internal/flog"
 	"paqet/internal/pkg/buffer"
 	"paqet/internal/pkg/seal"
@@ -14,13 +15,14 @@ import (
 )
 
 type Server struct {
-	cfg        *conf.Conf
-	listener   tnet.Listener
-	packetConn *socket.PacketConn
+	cfg          *conf.Conf
+	listener     tnet.Listener
+	packetConn   *socket.PacketConn
+	datagramPool *datagramPool
 }
 
 func New(cfg *conf.Conf) (*Server, error) {
-	s := &Server{cfg: cfg}
+	s := &Server{cfg: cfg, datagramPool: newDatagramPool()}
 	return s, nil
 }
 
@@ -40,14 +42,14 @@ func (s *Server) Start(ctx context.Context) error {
 	s.packetConn, s.listener = packetConn, listener
 	flog.Infof("server listening for packets on :%d", s.cfg.Listen.Addr.Port)
 
-	go s.readLoop()
+	go s.readLoop(ctx)
 	go s.listen(ctx, listener)
 	context.AfterFunc(ctx, func() { listener.Close() })
 
 	return nil
 }
 
-func (s *Server) readLoop() {
+func (s *Server) readLoop(ctx context.Context) {
 	buf := make([]byte, buffer.UDPSize)
 	for {
 		p, client, err := s.packetConn.Read(buf)
@@ -55,7 +57,11 @@ func (s *Server) readLoop() {
 			flog.Errorf("failed to read packets: %v", err)
 			return
 		}
-		s.listener.Input(p, client)
+		if id, target, data, ok := datagram.Decode(p); ok {
+			s.handleDatagramProtocol(ctx, datagramKey{client, id}, target, data)
+		} else {
+			s.listener.Input(p, client)
+		}
 	}
 }
 
