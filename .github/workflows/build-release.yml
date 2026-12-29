@@ -92,7 +92,7 @@ jobs:
                   export PATH=$PATH:/usr/local/go/bin
                   git config --global --add safe.directory /src
 
-                  LIBPCAP_VERSION=1.10.6
+                  LIBPCAP_VERSION=1.11.1
                   wget -q https://www.tcpdump.org/release/libpcap-${LIBPCAP_VERSION}.tar.gz
                   tar -xzf libpcap-${LIBPCAP_VERSION}.tar.gz
                   cd libpcap-${LIBPCAP_VERSION}
