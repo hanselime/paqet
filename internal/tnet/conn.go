@@ -2,12 +2,14 @@ package tnet
 
 import (
 	"net"
+	"net/netip"
 	"time"
 )
 
 type Conn interface {
 	OpenStrm() (Strm, error)
 	AcceptStrm() (Strm, error)
+	Input(p []byte, src netip.AddrPort)
 	Closed() bool
 	Close() error
 	LocalAddr() net.Addr

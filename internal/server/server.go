@@ -6,13 +6,16 @@ import (
 
 	"paqet/internal/conf"
 	"paqet/internal/flog"
+	"paqet/internal/pkg/buffer"
+	"paqet/internal/socket"
 	"paqet/internal/tnet"
 	"paqet/internal/tnet/kcp"
 )
 
 type Server struct {
-	cfg      *conf.Conf
-	listener tnet.Listener
+	cfg        *conf.Conf
+	listener   tnet.Listener
+	packetConn *socket.PacketConn
 }
 
 func New(cfg *conf.Conf) (*Server, error) {
@@ -21,17 +24,34 @@ func New(cfg *conf.Conf) (*Server, error) {
 }
 
 func (s *Server) Start(ctx context.Context) error {
-	listener, err := kcp.Listen(s.cfg.Transport.KCP, s.cfg.Network)
+	packetConn, err := socket.New(&s.cfg.Network)
+	if err != nil {
+		return fmt.Errorf("could not open packet connection: %w", err)
+	}
+	listener, err := kcp.Listen(s.cfg.Transport.KCP, packetConn)
 	if err != nil {
 		return fmt.Errorf("could not start KCP listener: %w", err)
 	}
-	s.listener = listener
+	s.packetConn, s.listener = packetConn, listener
 	flog.Infof("server listening for packets on :%d", s.cfg.Listen.Addr.Port)
 
+	go s.readLoop()
 	go s.listen(ctx, listener)
 	context.AfterFunc(ctx, func() { listener.Close() })
 
 	return nil
+}
+
+func (s *Server) readLoop() {
+	buf := make([]byte, buffer.UDPSize)
+	for {
+		p, client, err := s.packetConn.Read(buf)
+		if err != nil {
+			flog.Errorf("failed to read packets: %v", err)
+			return
+		}
+		s.listener.Input(p, client)
+	}
 }
 
 func (s *Server) listen(ctx context.Context, listener tnet.Listener) {

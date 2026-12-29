@@ -12,14 +12,9 @@ import (
 	"paqet/internal/tnet"
 )
 
-func Dial(addr *net.UDPAddr, cfg *conf.KCP, netCfg conf.Network) (tnet.Conn, error) {
-	nCfg := netCfg
-	packetConn, err := socket.New(&nCfg)
-	if err != nil {
-		return nil, fmt.Errorf("kcp: failed to create packetconn: %w", err)
-	}
-
-	conn, err := kcp.NewConn(addr.String(), cfg.Block, cfg.Dshard, cfg.Pshard, packetConn)
+func Dial(addr *net.UDPAddr, cfg *conf.KCP, packetConn *socket.PacketConn) (tnet.Conn, error) {
+	input := &inputConn{PacketConn: packetConn}
+	conn, err := kcp.NewConn(addr.String(), cfg.Block, cfg.Dshard, cfg.Pshard, input)
 	if err != nil {
 		packetConn.Close()
 		return nil, fmt.Errorf("kcp: failed to dial connection: %w", err)
@@ -33,5 +28,5 @@ func Dial(addr *net.UDPAddr, cfg *conf.KCP, netCfg conf.Network) (tnet.Conn, err
 		return nil, fmt.Errorf("kcp: failed to create smux session: %w", err)
 	}
 
-	return &Conn{packetConn, conn, sess}, nil
+	return &Conn{packetConn, conn, sess, input}, nil
 }

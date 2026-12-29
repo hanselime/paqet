@@ -2,6 +2,7 @@ package kcp
 
 import (
 	"net"
+	"net/netip"
 	"time"
 
 	"github.com/xtaci/kcp-go/v5"
@@ -15,6 +16,7 @@ type Conn struct {
 	PacketConn *socket.PacketConn
 	UDPSession *kcp.UDPSession
 	Session    *smux.Session
+	input      *inputConn
 }
 
 func (c *Conn) OpenStrm() (tnet.Strm, error) {
@@ -32,6 +34,8 @@ func (c *Conn) AcceptStrm() (tnet.Strm, error) {
 	}
 	return &Strm{strm}, nil
 }
+
+func (c *Conn) Input(p []byte, src netip.AddrPort) { c.input.input(p, src) }
 
 func (c *Conn) Closed() bool { return c.Session.IsClosed() }
 

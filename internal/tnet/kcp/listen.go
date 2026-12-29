@@ -3,6 +3,7 @@ package kcp
 import (
 	"fmt"
 	"net"
+	"net/netip"
 
 	"github.com/xtaci/kcp-go/v5"
 	"github.com/xtaci/smux"
@@ -16,22 +17,18 @@ type Listener struct {
 	PacketConn *socket.PacketConn
 	cfg        *conf.KCP
 	listener   *kcp.Listener
+	input      *inputConn
 }
 
-func Listen(cfg *conf.KCP, netCfg conf.Network) (tnet.Listener, error) {
-	nCfg := netCfg
-	packetConn, err := socket.New(&nCfg)
-	if err != nil {
-		return nil, fmt.Errorf("kcp: failed to create packetconn: %w", err)
-	}
-
-	l, err := kcp.ServeConn(cfg.Block, cfg.Dshard, cfg.Pshard, packetConn)
+func Listen(cfg *conf.KCP, packetConn *socket.PacketConn) (tnet.Listener, error) {
+	input := &inputConn{PacketConn: packetConn}
+	l, err := kcp.ServeConn(cfg.Block, cfg.Dshard, cfg.Pshard, input)
 	if err != nil {
 		packetConn.Close()
 		return nil, fmt.Errorf("kcp: failed to serve connection: %w", err)
 	}
 
-	return &Listener{PacketConn: packetConn, cfg: cfg, listener: l}, nil
+	return &Listener{PacketConn: packetConn, cfg: cfg, listener: l, input: input}, nil
 }
 
 func (l *Listener) Accept() (tnet.Conn, error) {
@@ -45,8 +42,10 @@ func (l *Listener) Accept() (tnet.Conn, error) {
 		conn.Close()
 		return nil, fmt.Errorf("kcp: failed to create smux session: %w", err)
 	}
-	return &Conn{nil, conn, sess}, nil
+	return &Conn{nil, conn, sess, l.input}, nil
 }
+
+func (l *Listener) Input(p []byte, src netip.AddrPort) { l.input.input(p, src) }
 
 func (l *Listener) Close() error {
 	var err error

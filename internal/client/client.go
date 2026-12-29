@@ -30,6 +30,7 @@ func (c *Client) Start(ctx context.Context) error {
 			flog.Errorf("failed to create connection %d: %v", i+1, err)
 			return err
 		}
+		go c.readLoop(tc.conn, tc.packetConn)
 		c.iter.Items = append(c.iter.Items, tc)
 	}
 	context.AfterFunc(ctx, func() {

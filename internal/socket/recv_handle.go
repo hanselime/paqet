@@ -2,8 +2,7 @@ package socket
 
 import (
 	"fmt"
-	"net"
-	"slices"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -57,41 +56,42 @@ func NewRecvHandle(cfg *conf.Network) (*RecvHandle, error) {
 	return h, nil
 }
 
-func (h *RecvHandle) Read(data []byte) (int, net.Addr, error) {
+func (h *RecvHandle) Read(data []byte) (int, netip.AddrPort, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
 	zdata, _, err := h.handle.ZeroCopyReadPacketData()
 	if err != nil {
-		return 0, nil, err
+		return 0, netip.AddrPort{}, err
 	}
 
 	d := h.dPool.Get().(*decoder)
 	defer h.dPool.Put(d)
 
 	if err := d.parser.DecodeLayers(zdata, &d.decoded); err != nil {
-		return 0, nil, errNoPayload
+		return 0, netip.AddrPort{}, errNoPayload
 	}
 
-	addr := &net.UDPAddr{}
+	var ip netip.Addr
+	var port uint16
 	var payload []byte
 	for _, t := range d.decoded {
 		switch t {
 		case layers.LayerTypeIPv4:
-			addr.IP = slices.Clone(d.ip4.SrcIP)
+			ip, _ = netip.AddrFromSlice(d.ip4.SrcIP)
 		case layers.LayerTypeIPv6:
-			addr.IP = slices.Clone(d.ip6.SrcIP)
+			ip, _ = netip.AddrFromSlice(d.ip6.SrcIP)
 		case layers.LayerTypeTCP:
-			addr.Port = int(d.tcp.SrcPort)
+			port = uint16(d.tcp.SrcPort)
 			payload = d.tcp.Payload
 		}
 	}
 
-	if addr.IP == nil || len(payload) == 0 {
-		return 0, nil, errNoPayload
+	if !ip.IsValid() || len(payload) == 0 {
+		return 0, netip.AddrPort{}, errNoPayload
 	}
 
-	return copy(data, payload), addr, nil
+	return copy(data, payload), netip.AddrPortFrom(ip, port), nil
 }
 
 func (h *RecvHandle) Close() {

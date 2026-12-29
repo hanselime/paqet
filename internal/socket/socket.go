@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/rand"
 	"net"
+	"net/netip"
 	"os"
 	"sync/atomic"
 	"time"
@@ -47,22 +48,30 @@ func New(cfg *conf.Network) (*PacketConn, error) {
 	return conn, nil
 }
 
-func (c *PacketConn) ReadFrom(data []byte) (n int, addr net.Addr, err error) {
+func (c *PacketConn) Read(buf []byte) ([]byte, netip.AddrPort, error) {
 	for {
 		if d, ok := c.readDeadline.Load().(time.Time); ok && !d.IsZero() && !time.Now().Before(d) {
-			return 0, nil, os.ErrDeadlineExceeded
+			return nil, netip.AddrPort{}, os.ErrDeadlineExceeded
 		}
 
-		n, addr, err := c.recvHandle.Read(data)
+		n, src, err := c.recvHandle.Read(buf)
 		if err != nil {
 			if errors.Is(err, pcap.NextErrorTimeoutExpired) || errors.Is(err, errNoPayload) {
 				continue
 			}
-			return 0, nil, err
+			return nil, netip.AddrPort{}, err
 		}
 
-		return n, addr, nil
+		return buf[:n], src, nil
 	}
+}
+
+func (c *PacketConn) ReadFrom(data []byte) (n int, addr net.Addr, err error) {
+	p, src, err := c.Read(data)
+	if err != nil {
+		return 0, nil, err
+	}
+	return copy(data, p), net.UDPAddrFromAddrPort(src), nil
 }
 
 func (c *PacketConn) WriteTo(data []byte, addr net.Addr) (n int, err error) {

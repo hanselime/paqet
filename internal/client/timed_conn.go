@@ -5,14 +5,16 @@ import (
 
 	"paqet/internal/conf"
 	"paqet/internal/protocol"
+	"paqet/internal/socket"
 	"paqet/internal/tnet"
 	"paqet/internal/tnet/kcp"
 )
 
 type timedConn struct {
-	cfg  *conf.Conf
-	mu   sync.Mutex
-	conn tnet.Conn
+	cfg        *conf.Conf
+	mu         sync.Mutex
+	conn       tnet.Conn
+	packetConn *socket.PacketConn
 }
 
 func newTimedConn(cfg *conf.Conf) (*timedConn, error) {
@@ -25,7 +27,12 @@ func newTimedConn(cfg *conf.Conf) (*timedConn, error) {
 }
 
 func (tc *timedConn) createConn() error {
-	conn, err := kcp.Dial(tc.cfg.Server.Addr, tc.cfg.Transport.KCP, tc.cfg.Network)
+	netCfg := tc.cfg.Network
+	packetConn, err := socket.New(&netCfg)
+	if err != nil {
+		return err
+	}
+	conn, err := kcp.Dial(tc.cfg.Server.Addr, tc.cfg.Transport.KCP, packetConn)
 	if err != nil {
 		return err
 	}
@@ -34,7 +41,7 @@ func (tc *timedConn) createConn() error {
 		conn.Close()
 		return err
 	}
-	tc.conn = conn
+	tc.conn, tc.packetConn = conn, packetConn
 	return nil
 }
 
