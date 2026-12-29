@@ -28,12 +28,12 @@ A clear and concise description of what you expected to happen.
 
 **Client Configuration**
 ```yaml
-# Client config here
+# Client config here (remove transport.key first)
 ```
 
 **Server Configuration**
 ```yaml
-# Server config here
+# Server config here (remove transport.key first)
 ```
 
 **Client Log**
