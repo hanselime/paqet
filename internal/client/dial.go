@@ -2,30 +2,23 @@ package client
 
 import (
 	"context"
-	"time"
 
 	"paqet/internal/flog"
 	"paqet/internal/tnet"
 )
 
-func (c *Client) newConn() (tnet.Conn, error) {
+func (c *Client) newConn(ctx context.Context, tc *timedConn) (tnet.Conn, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	autoExpire := 300
-	tc := c.iter.Next()
-	go tc.sendTCPF(tc.conn)
-	err := tc.conn.Ping(false)
-	if err != nil {
-		flog.Infof("connection lost, retrying....")
-		if tc.conn != nil {
-			tc.conn.Close()
-		}
-		conn, err := tc.createConn()
-		if err != nil {
+	if tc.conn.Closed() {
+		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		tc.conn = conn
-		tc.expire = time.Now().Add(time.Duration(autoExpire) * time.Second)
+		flog.Infof("connection lost, retrying....")
+		tc.conn.Close()
+		if err := tc.createConn(); err != nil {
+			return nil, err
+		}
 	}
 	return tc.conn, nil
 }
@@ -35,14 +28,17 @@ func (c *Client) newStrm(ctx context.Context) (tnet.Strm, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		conn, err := c.newConn()
+		tc := c.iter.Next()
+		conn, err := c.newConn(ctx, tc)
 		if err != nil {
 			flog.Debugf("failed to open conn, retrying: %v", err)
 			continue
 		}
+		go tc.sendTCPF(conn)
 		strm, err := conn.OpenStrm()
 		if err != nil {
 			flog.Debugf("failed to open stream, retrying: %v", err)
+			conn.Close()
 			continue
 		}
 		return strm, nil

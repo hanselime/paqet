@@ -35,8 +35,10 @@ func (c *Client) Start(ctx context.Context) error {
 		c.iter.Items = append(c.iter.Items, tc)
 	}
 	context.AfterFunc(ctx, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
 		for _, tc := range c.iter.Items {
-			tc.close()
+			tc.conn.Close()
 		}
 	})
 
