@@ -32,8 +32,6 @@ func (s *Server) handleStrm(ctx context.Context, strm tnet.Strm) {
 	}
 
 	switch p.Type {
-	case protocol.PPING:
-		s.handlePing(strm)
 	case protocol.PTCPF:
 		s.handleTCPF(strm, &p)
 	case protocol.PTCP:

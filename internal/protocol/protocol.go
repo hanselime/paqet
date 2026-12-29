@@ -16,11 +16,9 @@ const (
 	MAGIC   byte = 0x50
 	VERSION byte = 0x01
 
-	PPING PType = 0x01
-	PPONG PType = 0x02
+	PTCP  PType = 0x01
+	PUDP  PType = 0x02
 	PTCPF PType = 0x03
-	PTCP  PType = 0x04
-	PUDP  PType = 0x05
 )
 
 const (
@@ -101,9 +99,6 @@ func (p *Proto) Write(w io.Writer) error {
 	body := make([]byte, 0, 64)
 
 	switch p.Type {
-	case PPING, PPONG:
-		// no body
-
 	case PTCP, PUDP:
 		if p.Addr == nil {
 			return errors.New("protocol: address required")
@@ -169,9 +164,6 @@ func (p *Proto) Read(r io.Reader) error {
 	}
 
 	switch p.Type {
-	case PPING, PPONG:
-		return nil
-
 	case PTCP, PUDP:
 		if len(body) < 3 {
 			return errors.New("protocol: truncated address body")
