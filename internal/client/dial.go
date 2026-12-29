@@ -8,8 +8,8 @@ import (
 )
 
 func (c *Client) newConn(ctx context.Context, tc *timedConn) (tnet.Conn, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	tc.mu.Lock()
+	defer tc.mu.Unlock()
 	if tc.conn.Closed() {
 		if err := ctx.Err(); err != nil {
 			return nil, err

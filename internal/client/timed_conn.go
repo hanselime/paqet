@@ -1,6 +1,8 @@
 package client
 
 import (
+	"sync"
+
 	"paqet/internal/conf"
 	"paqet/internal/protocol"
 	"paqet/internal/tnet"
@@ -9,6 +11,7 @@ import (
 
 type timedConn struct {
 	cfg  *conf.Conf
+	mu   sync.Mutex
 	conn tnet.Conn
 }
 

@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"sync"
 
 	"paqet/internal/conf"
 	"paqet/internal/flog"
@@ -13,7 +12,6 @@ type Client struct {
 	cfg     *conf.Conf
 	iter    *iterator.Iterator[*timedConn]
 	udpPool *udpPool
-	mu      sync.Mutex
 }
 
 func New(cfg *conf.Conf) (*Client, error) {
@@ -35,10 +33,10 @@ func (c *Client) Start(ctx context.Context) error {
 		c.iter.Items = append(c.iter.Items, tc)
 	}
 	context.AfterFunc(ctx, func() {
-		c.mu.Lock()
-		defer c.mu.Unlock()
 		for _, tc := range c.iter.Items {
+			tc.mu.Lock()
 			tc.conn.Close()
+			tc.mu.Unlock()
 		}
 	})
 
