@@ -192,9 +192,11 @@ func (h *SendHandle) Write(payload []byte, addr *net.UDPAddr) error {
 
 	// pcap_sendpacket is not guaranteed thread-safe.
 	h.writeMu.Lock()
-	err := h.handle.WritePacketData(e.buf.Bytes())
-	h.writeMu.Unlock()
-	return err
+	defer h.writeMu.Unlock()
+	if h.handle == nil {
+		return net.ErrClosed
+	}
+	return h.handle.WritePacketData(e.buf.Bytes())
 }
 
 func (h *SendHandle) getClientTCPF(dstIP net.IP, dstPort uint16) conf.TCPF {
@@ -227,7 +229,10 @@ func (h *SendHandle) deleteClientTCPF(addr net.Addr) {
 }
 
 func (h *SendHandle) Close() {
+	h.writeMu.Lock()
+	defer h.writeMu.Unlock()
 	if h.handle != nil {
 		h.handle.Close()
+		h.handle = nil
 	}
 }
