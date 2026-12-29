@@ -14,12 +14,12 @@ import (
 
 func Dial(addr *net.UDPAddr, cfg *conf.KCP, packetConn *socket.PacketConn) (tnet.Conn, error) {
 	input := &inputConn{PacketConn: packetConn}
-	conn, err := kcp.NewConn(addr.String(), cfg.Block, cfg.Dshard, cfg.Pshard, input)
+	conn, err := kcp.NewConn(addr.String(), nil, cfg.Dshard, cfg.Pshard, input)
 	if err != nil {
 		packetConn.Close()
 		return nil, fmt.Errorf("kcp: failed to dial connection: %w", err)
 	}
-	aplConf(conn, cfg)
+	aplConf(conn, cfg, packetConn.MaxPacket())
 
 	sess, err := smux.Client(conn, smuxConf(cfg))
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"paqet/internal/conf"
 	"paqet/internal/flog"
 	"paqet/internal/pkg/buffer"
+	"paqet/internal/pkg/seal"
 	"paqet/internal/socket"
 	"paqet/internal/tnet"
 	"paqet/internal/tnet/kcp"
@@ -24,7 +25,11 @@ func New(cfg *conf.Conf) (*Server, error) {
 }
 
 func (s *Server) Start(ctx context.Context) error {
-	packetConn, err := socket.New(&s.cfg.Network)
+	sealer, err := seal.New(s.cfg.Transport.Key, s.cfg.Role)
+	if err != nil {
+		return fmt.Errorf("could not set up encryption: %w", err)
+	}
+	packetConn, err := socket.New(&s.cfg.Network, s.cfg.Transport.KCP.MTU, sealer)
 	if err != nil {
 		return fmt.Errorf("could not open packet connection: %w", err)
 	}

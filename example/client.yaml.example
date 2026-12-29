@@ -47,8 +47,9 @@ server:
 
 # Transport protocol configuration
 transport:
-  protocol: "kcp"  # Transport protocol (currently only "kcp" supported)
-  conn: 1          # Number of connections (1-256, default: 1)
+  protocol: "kcp"               # Transport protocol (currently only "kcp" supported)
+  conn: 1                       # Number of connections (1-256, default: 1)
+  key: "your-secret-key-here"   # CHANGE ME: Secret key (must match server)
 
 
   # KCP protocol settings
@@ -82,13 +83,9 @@ transport:
                               # false = batch ACKs (more bandwidth efficient)
                               # Setting true reduces latency but increases bandwidth usage
 
-    # mtu: 1350              # Maximum transmission unit (50-1500)
+    # mtu: 1350              # Maximum transmission unit (576-1500)
     # rcvwnd: 512            # Receive window size (default for client)
     # sndwnd: 128            # Send window size (default for client)
-
-    # Encryption settings
-    # block: "aes"                    # Encryption: aes, aes-128, aes-128-gcm, aes-192, salsa20, blowfish, twofish, cast5, 3des, tea, xtea, xor, sm4, none, null.
-    key: "your-secret-key-here"       # CHANGE ME: Secret key (must match server)
 
     # Buffer settings (optional)
     # smuxbuf: 4194304       # 4MB SMUX buffer

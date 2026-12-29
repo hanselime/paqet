@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"time"
-
-	"github.com/xtaci/kcp-go/v5"
 )
 
 type KCP struct {
@@ -23,18 +21,14 @@ type KCP struct {
 	Dshard int `yaml:"dshard"`
 	Pshard int `yaml:"pshard"`
 
-	Block_ string `yaml:"block"`
-	Key    string `yaml:"key"`
-
 	Smuxbuf   int `yaml:"smuxbuf"`
 	Streambuf int `yaml:"streambuf"`
 
 	Smuxkalive_   int `yaml:"smuxkalive"`
 	Smuxktimeout_ int `yaml:"smuxktimeout"`
 
-	Smuxkalive   time.Duration  `yaml:"-"`
-	Smuxktimeout time.Duration  `yaml:"-"`
-	Block        kcp.BlockCrypt `yaml:"-"`
+	Smuxkalive   time.Duration `yaml:"-"`
+	Smuxktimeout time.Duration `yaml:"-"`
 }
 
 func (k *KCP) setDefaults(role string) {
@@ -67,10 +61,6 @@ func (k *KCP) setDefaults(role string) {
 	// 	k.Pshard = 3
 	// }
 
-	if k.Block_ == "" {
-		k.Block_ = "aes"
-	}
-
 	if k.Smuxbuf == 0 {
 		k.Smuxbuf = 4 * 1024 * 1024
 	}
@@ -94,8 +84,8 @@ func (k *KCP) validate() []error {
 		errors = append(errors, fmt.Errorf("KCP mode must be one of: %v", validModes))
 	}
 
-	if k.MTU < 50 || k.MTU > 1500 {
-		errors = append(errors, fmt.Errorf("KCP MTU must be between 50-1500 bytes"))
+	if k.MTU < 576 || k.MTU > 1500 {
+		errors = append(errors, fmt.Errorf("KCP MTU must be between 576-1500 bytes"))
 	}
 
 	if k.Rcvwnd < 1 || k.Rcvwnd > 32768 {
@@ -104,19 +94,6 @@ func (k *KCP) validate() []error {
 	if k.Sndwnd < 1 || k.Sndwnd > 32768 {
 		errors = append(errors, fmt.Errorf("KCP sndwnd must be between 1-32768"))
 	}
-
-	validBlocks := []string{"aes", "aes-128", "aes-128-gcm", "aes-192", "salsa20", "blowfish", "twofish", "cast5", "3des", "tea", "xtea", "xor", "sm4", "none", "null"}
-	if !slices.Contains(validBlocks, k.Block_) {
-		errors = append(errors, fmt.Errorf("KCP encryption block must be one of: %v", validBlocks))
-	}
-	if !slices.Contains([]string{"none", "null"}, k.Block_) && len(k.Key) == 0 {
-		errors = append(errors, fmt.Errorf("KCP encryption key is required"))
-	}
-	b, err := newBlock(k.Block_, k.Key)
-	if err != nil {
-		errors = append(errors, err)
-	}
-	k.Block = b
 
 	if k.Smuxbuf < 1024 {
 		errors = append(errors, fmt.Errorf("KCP smuxbuf must be >= 1024 bytes"))

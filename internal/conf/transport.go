@@ -1,14 +1,19 @@
 package conf
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"slices"
+
+	"golang.org/x/crypto/pbkdf2"
 )
 
 type Transport struct {
 	Protocol string `yaml:"protocol"`
 	Conn     int    `yaml:"conn"`
+	Key_     string `yaml:"key"`
 	KCP      *KCP   `yaml:"kcp"`
+	Key      []byte `yaml:"-"`
 }
 
 func (t *Transport) setDefaults(role string) {
@@ -35,6 +40,11 @@ func (t *Transport) validate() []error {
 	if t.Conn < 1 || t.Conn > 256 {
 		errors = append(errors, fmt.Errorf("KCP conn must be between 1-256 connections"))
 	}
+
+	if t.Key_ == "" {
+		errors = append(errors, fmt.Errorf("transport.key is required"))
+	}
+	t.Key = pbkdf2.Key([]byte(t.Key_), []byte("paqet"), 100_000, 32, sha256.New)
 
 	switch t.Protocol {
 	case "kcp":

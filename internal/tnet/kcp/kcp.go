@@ -7,7 +7,7 @@ import (
 	"github.com/xtaci/smux"
 )
 
-func aplConf(conn *kcp.UDPSession, cfg *conf.KCP) {
+func aplConf(conn *kcp.UDPSession, cfg *conf.KCP, mtu int) {
 	var noDelay, interval, resend, noCongestion int
 	var wDelay, ackNoDelay bool
 	switch cfg.Mode {
@@ -30,7 +30,7 @@ func aplConf(conn *kcp.UDPSession, cfg *conf.KCP) {
 
 	conn.SetNoDelay(noDelay, interval, resend, noCongestion)
 	conn.SetWindowSize(cfg.Sndwnd, cfg.Rcvwnd)
-	conn.SetMtu(cfg.MTU)
+	conn.SetMtu(mtu)
 	conn.SetWriteDelay(wDelay)
 	conn.SetACKNoDelay(ackNoDelay)
 	conn.SetStreamMode(true)

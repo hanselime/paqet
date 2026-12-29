@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"paqet/internal/conf"
+	"paqet/internal/pkg/seal"
 	"paqet/internal/protocol"
 	"paqet/internal/socket"
 	"paqet/internal/tnet"
@@ -27,8 +28,12 @@ func newTimedConn(cfg *conf.Conf) (*timedConn, error) {
 }
 
 func (tc *timedConn) createConn() error {
+	sealer, err := seal.New(tc.cfg.Transport.Key, tc.cfg.Role)
+	if err != nil {
+		return err
+	}
 	netCfg := tc.cfg.Network
-	packetConn, err := socket.New(&netCfg)
+	packetConn, err := socket.New(&netCfg, tc.cfg.Transport.KCP.MTU, sealer)
 	if err != nil {
 		return err
 	}

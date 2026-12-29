@@ -3,7 +3,7 @@
 [![Go Version](https://img.shields.io/badge/go-1.27+-blue.svg)](https://golang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-paqet is a raw-packet proxy that tunnels traffic inside raw TCP packets. Instead of relying on the host's TCP/IP stack, it crafts and captures packets directly, while KCP provides fast, reliable, encrypted transport.
+paqet is a raw-packet proxy that tunnels traffic inside raw TCP packets. Instead of relying on the host's TCP/IP stack, it crafts and captures packets directly, while KCP provides fast, reliable transport.
 
 > [!WARNING]
 > This project is in active development. APIs, configuration formats, and interfaces may change without notice. Use with caution in production environments.
@@ -12,7 +12,7 @@ paqet is a raw-packet proxy that tunnels traffic inside raw TCP packets. Instead
 
 Conventional applications rely on the host's TCP/IP stack, placing the kernel in the path of every connection, where it tracks each packet.
 
-paqet operates on raw packets instead. It crafts TCP packets directly and uses pcap to capture inbound ones, treating each as a self-contained, stateless datagram. The traffic still looks ordinary on the wire, while KCP and smux provide a fast, reliable, encrypted, and multiplexed transport layer on top. paqet may bypass firewalls that rely on handshakes or connection tracking, which makes it useful for security research. Configuration is more complex than a VPN, but gives you finer control in return.
+paqet operates on raw packets instead. It crafts TCP packets directly and uses pcap to capture inbound ones, treating each as a self-contained, stateless datagram. The traffic still looks ordinary on the wire, while KCP and smux provide a fast, reliable, and multiplexed transport layer on top, and every packet is encrypted. paqet may bypass firewalls that rely on handshakes or connection tracking, which makes it useful for security research. Configuration is more complex than a VPN, but gives you finer control in return.
 
 ## Getting Started
 
@@ -94,9 +94,9 @@ server:
 # Transport protocol configuration
 transport:
   protocol: "kcp" # Transport protocol (currently only "kcp" supported)
+  key: "your-secret-key-here" # CHANGE ME: Secret key (must match server)
   kcp:
-    block: "aes" # Encryption algorithm
-    key: "your-secret-key-here" # CHANGE ME: Secret key (must match server)
+    mode: "fast" # KCP mode: normal, fast, fast2, fast3, manual
 ```
 
 #### Example Server Configuration (`config.yaml`)
@@ -123,9 +123,9 @@ network:
 # Transport protocol configuration
 transport:
   protocol: "kcp" # Transport protocol (currently only "kcp" supported)
+  key: "your-secret-key-here" # CHANGE ME: Secret key (must match client)
   kcp:
-    block: "aes" # Encryption algorithm
-    key: "your-secret-key-here" # CHANGE ME: Secret key (must match client)
+    mode: "fast" # KCP mode: normal, fast, fast2, fast3, manual
 ```
 
 #### Critical Firewall Configuration
@@ -220,15 +220,9 @@ paqet uses unified YAML configuration for client and server. The `role` field mu
 - [`example/client.yaml.example`](example/client.yaml.example) - Client configuration reference
 - [`example/server.yaml.example`](example/server.yaml.example) - Server configuration reference
 
-### Encryption Modes
+### Encryption
 
-The `transport.kcp.block` parameter determines the encryption method.
-
-> [!WARNING]
-> `none` and `null` modes disable authentication, anyone with your server IP and port can connect.
-
-- **`none`** - Plaintext with protocol header (protocol-compatible)
-- **`null`** - Raw data, no header (highest performance, least secure)
+Every packet is encrypted and authenticated with XChaCha20-Poly1305. The key is derived from `transport.key`, which must be the same on both ends. Generate a strong one with `paqet secret`.
 
 ### TCP Flag Cycling
 
@@ -283,7 +277,7 @@ This means a rule like `ufw deny <PORT>` will have no effect on the proxy's oper
 1.  **Permission Denied:** Ensure you are running with `sudo`.
 2.  **Connection Times Out:**
     - **Transport Configuration Mismatch:**
-      - **KCP**: Ensure `transport.kcp.key` is exactly identical on client and server
+      - Ensure `transport.key` is exactly identical on client and server
     - **`iptables` Rules:** Did you apply the firewall rules on the server?
     - **Incorrect Network Details:** Double-check all IPs, MAC addresses, and interface names.
     - **Cloud Provider Firewalls:** Ensure your cloud provider's security group allows TCP traffic on your `listen.addr` port.
@@ -296,7 +290,7 @@ This work implements an idea from [gfw_resist_tcp_proxy](https://github.com/GFW-
 
 - Uses [pcap](https://github.com/the-tcpdump-group/libpcap) for low-level packet capture and injection
 - Uses [gopacket](https://github.com/gopacket/gopacket) for raw packet crafting and decoding
-- Uses [kcp-go](https://github.com/xtaci/kcp-go) for reliable transport with encryption
+- Uses [kcp-go](https://github.com/xtaci/kcp-go) for reliable transport
 - Uses [smux](https://github.com/xtaci/smux) for connection multiplexing
 
 ## License

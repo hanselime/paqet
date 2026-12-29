@@ -38,7 +38,7 @@ func sendPacket() {
 	}
 
 	netCfg := cfg.Network
-	packetConn, err := socket.New(&netCfg)
+	packetConn, err := socket.New(&netCfg, cfg.Transport.KCP.MTU, nil)
 	if err != nil {
 		log.Fatalf("failed to create raw socket: %v", err)
 	}

@@ -22,7 +22,7 @@ type Listener struct {
 
 func Listen(cfg *conf.KCP, packetConn *socket.PacketConn) (tnet.Listener, error) {
 	input := &inputConn{PacketConn: packetConn}
-	l, err := kcp.ServeConn(cfg.Block, cfg.Dshard, cfg.Pshard, input)
+	l, err := kcp.ServeConn(nil, cfg.Dshard, cfg.Pshard, input)
 	if err != nil {
 		packetConn.Close()
 		return nil, fmt.Errorf("kcp: failed to serve connection: %w", err)
@@ -36,7 +36,7 @@ func (l *Listener) Accept() (tnet.Conn, error) {
 	if err != nil {
 		return nil, fmt.Errorf("kcp: failed to accept connection: %w", err)
 	}
-	aplConf(conn, l.cfg)
+	aplConf(conn, l.cfg, l.PacketConn.MaxPacket())
 	sess, err := smux.Server(conn, smuxConf(l.cfg))
 	if err != nil {
 		conn.Close()

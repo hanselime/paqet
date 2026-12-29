@@ -7,23 +7,35 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/gopacket/gopacket/pcap"
 
 	"paqet/internal/conf"
+	"paqet/internal/pkg/seal"
 )
+
+const (
+	linkMTU   = 1500
+	ipHeader  = 40
+	tcpHeader = 40
+)
+
+var bufPool = sync.Pool{New: func() any { return new([]byte) }}
 
 type PacketConn struct {
 	cfg           *conf.Network
+	sealer        *seal.Sealer
+	maxPacket     int
 	sendHandle    *SendHandle
 	recvHandle    *RecvHandle
 	readDeadline  atomic.Value
 	writeDeadline atomic.Value
 }
 
-func New(cfg *conf.Network) (*PacketConn, error) {
+func New(cfg *conf.Network, mtu int, sealer *seal.Sealer) (*PacketConn, error) {
 	if cfg.Port == 0 {
 		cfg.Port = 32768 + rand.Intn(32768)
 	}
@@ -39,13 +51,24 @@ func New(cfg *conf.Network) (*PacketConn, error) {
 		return nil, fmt.Errorf("failed to create receive handle on %s: %v", cfg.Interface.Name, err)
 	}
 
+	maxPacket := min(mtu, linkMTU-ipHeader-tcpHeader)
+	if sealer != nil {
+		maxPacket -= seal.Overhead
+	}
+
 	conn := &PacketConn{
 		cfg:        cfg,
+		sealer:     sealer,
+		maxPacket:  maxPacket,
 		sendHandle: sendHandle,
 		recvHandle: recvHandle,
 	}
 
 	return conn, nil
+}
+
+func (c *PacketConn) MaxPacket() int {
+	return c.maxPacket
 }
 
 func (c *PacketConn) Read(buf []byte) ([]byte, netip.AddrPort, error) {
@@ -62,7 +85,12 @@ func (c *PacketConn) Read(buf []byte) ([]byte, netip.AddrPort, error) {
 			return nil, netip.AddrPort{}, err
 		}
 
-		return buf[:n], src, nil
+		if c.sealer == nil {
+			return buf[:n], src, nil
+		}
+		if p, ok := c.sealer.Open(buf[:n]); ok {
+			return p, src, nil
+		}
 	}
 }
 
@@ -84,7 +112,19 @@ func (c *PacketConn) WriteTo(data []byte, addr net.Addr) (n int, err error) {
 		return 0, net.InvalidAddrError("invalid address")
 	}
 
-	err = c.sendHandle.Write(data, daddr)
+	if len(data) > c.maxPacket {
+		return 0, fmt.Errorf("socket: packet too large, %d bytes (limit %d)", len(data), c.maxPacket)
+	}
+
+	pkt := data
+	if c.sealer != nil {
+		buf := bufPool.Get().(*[]byte)
+		defer bufPool.Put(buf)
+		*buf = c.sealer.Seal((*buf)[:0], data)
+		pkt = *buf
+	}
+
+	err = c.sendHandle.Write(pkt, daddr)
 	if err != nil {
 		return 0, err
 	}
