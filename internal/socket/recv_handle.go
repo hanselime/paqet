@@ -14,6 +14,8 @@ import (
 	"paqet/internal/conf"
 )
 
+const snapLen = 2048
+
 type decoder struct {
 	parser  *gopacket.DecodingLayerParser
 	eth     layers.Ethernet
@@ -30,7 +32,7 @@ type RecvHandle struct {
 }
 
 func NewRecvHandle(cfg *conf.Network) (*RecvHandle, error) {
-	handle, err := newHandle(cfg, cfg.PCAP.Sockbuf, 65536, 100*time.Millisecond)
+	handle, err := newHandle(cfg, cfg.PCAP.Sockbuf, snapLen, 100*time.Millisecond)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open pcap handle: %w", err)
 	}
