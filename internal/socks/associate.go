@@ -101,7 +101,7 @@ func (s *Server) udpToStrm(ctx context.Context, a *associate, d *datagram) {
 		return
 	}
 
-	_, err = strm.Write(d.data)
+	err = buffer.WriteU(strm, d.data)
 	if err != nil {
 		s.client.CloseUDP(k, strm)
 		return
@@ -125,7 +125,7 @@ func (s *Server) strmToUDP(ctx context.Context, strm tnet.Strm, a *associate, hd
 	buf := make([]byte, len(hdr)+buffer.UDPSize)
 	hlen := copy(buf, hdr)
 	for {
-		n, err := strm.Read(buf[hlen:])
+		n, err := buffer.ReadU(strm, buf[hlen:])
 		if err != nil {
 			return
 		}

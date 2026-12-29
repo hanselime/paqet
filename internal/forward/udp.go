@@ -94,7 +94,7 @@ func (f *Forward) udpToStrm(ctx context.Context, conn *net.UDPConn, cAddr netip.
 		case <-sess.done:
 			return
 		case buf := <-sess.ch:
-			_, err = strm.Write(buf)
+			err = buffer.WriteU(strm, buf)
 			if err != nil {
 				flog.Errorf("failed to forward bytes from %s -> %s: %v", cAddr, f.targetAddr, err)
 				return
@@ -110,7 +110,7 @@ func (f *Forward) strmToUDP(ctx context.Context, strm tnet.Strm, conn *net.UDPCo
 
 	buf := make([]byte, buffer.UDPSize)
 	for {
-		n, err := strm.Read(buf)
+		n, err := buffer.ReadU(strm, buf)
 		if err != nil {
 			flog.Errorf("UDP stream %d read failed for %s -> %s: %v", strm.SID(), cAddr, f.targetAddr, err)
 			return
