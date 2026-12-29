@@ -3,7 +3,6 @@ package socket
 import (
 	"fmt"
 	"net"
-	"runtime"
 	"slices"
 	"sync"
 	"time"
@@ -36,11 +35,8 @@ func NewRecvHandle(cfg *conf.Network) (*RecvHandle, error) {
 		return nil, fmt.Errorf("failed to open pcap handle: %w", err)
 	}
 
-	// SetDirection is not fully supported on Windows Npcap, so skip it
-	if runtime.GOOS != "windows" {
-		if err := handle.SetDirection(pcap.DirectionIn); err != nil {
-			return nil, fmt.Errorf("failed to set pcap direction in: %v", err)
-		}
+	if err := setDirection(handle, pcap.DirectionIn); err != nil {
+		return nil, fmt.Errorf("failed to set pcap direction in: %v", err)
 	}
 
 	filter := fmt.Sprintf("tcp and dst port %d", cfg.Port)

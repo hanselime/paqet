@@ -4,7 +4,6 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net"
-	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -58,11 +57,8 @@ func NewSendHandle(cfg *conf.Network) (*SendHandle, error) {
 		return nil, fmt.Errorf("failed to open pcap handle: %w", err)
 	}
 
-	// SetDirection is not fully supported on Windows Npcap, so skip it
-	if runtime.GOOS != "windows" {
-		if err := handle.SetDirection(pcap.DirectionOut); err != nil {
-			return nil, fmt.Errorf("failed to set pcap direction out: %v", err)
-		}
+	if err := setDirection(handle, pcap.DirectionOut); err != nil {
+		return nil, fmt.Errorf("failed to set pcap direction out: %v", err)
 	}
 
 	if err := handle.SetBPFFilter("less 0"); err != nil {

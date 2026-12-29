@@ -2,7 +2,6 @@ package socket
 
 import (
 	"fmt"
-	"runtime"
 	"time"
 
 	"github.com/gopacket/gopacket/pcap"
@@ -11,14 +10,7 @@ import (
 )
 
 func newHandle(cfg *conf.Network, sockbuf int, snapLen int, timeout time.Duration) (*pcap.Handle, error) {
-	// On Windows, use the GUID field to construct the NPF device name
-	// On other platforms, use the interface name directly
-	ifaceName := cfg.Interface.Name
-	if runtime.GOOS == "windows" {
-		ifaceName = cfg.GUID
-	}
-
-	inactive, err := pcap.NewInactiveHandle(ifaceName)
+	inactive, err := pcap.NewInactiveHandle(deviceName(cfg))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create inactive pcap handle for %s: %v", cfg.Interface.Name, err)
 	}
