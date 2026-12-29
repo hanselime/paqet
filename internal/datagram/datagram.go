@@ -1,6 +1,12 @@
 package datagram
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+	"time"
+)
+
+// Idle is how long a flow is kept after the last packet from the client.
+const Idle = 60 * time.Second
 
 const (
 	mark       = 0xf8

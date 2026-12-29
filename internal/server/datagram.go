@@ -12,8 +12,6 @@ import (
 	"paqet/internal/pkg/buffer"
 )
 
-const datagramIdle = 60 * time.Second
-
 func (s *Server) handleDatagramProtocol(ctx context.Context, key datagramKey, target, data []byte) {
 	f, created := s.datagramPool.open(key, target)
 	if f == nil {
@@ -45,13 +43,13 @@ func (s *Server) handleDatagram(ctx context.Context, f *datagramFlow) {
 	buffer.GrowU(conn.(*net.UDPConn))
 	go s.udpToDatagram(f, conn)
 
-	timer := time.NewTimer(datagramIdle)
+	timer := time.NewTimer(datagram.Idle)
 	defer timer.Stop()
 	for {
 		select {
 		case data := <-f.queue:
 			conn.Write(data)
-			timer.Reset(datagramIdle)
+			timer.Reset(datagram.Idle)
 		case <-timer.C:
 			return
 		case <-ctx.Done():

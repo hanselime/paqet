@@ -18,18 +18,14 @@ type Forward struct {
 
 	udpMu   sync.RWMutex
 	udpPool map[netip.AddrPort]*udpSess
-
-	datagramMu   sync.Mutex
-	datagramPool map[netip.AddrPort]*datagramSess
 }
 
 func New(client *client.Client, listenAddr, targetAddr string) (*Forward, error) {
 	return &Forward{
-		client:       client,
-		listenAddr:   listenAddr,
-		targetAddr:   targetAddr,
-		udpPool:      make(map[netip.AddrPort]*udpSess),
-		datagramPool: make(map[netip.AddrPort]*datagramSess),
+		client:     client,
+		listenAddr: listenAddr,
+		targetAddr: targetAddr,
+		udpPool:    make(map[netip.AddrPort]*udpSess),
 	}, nil
 }
 
